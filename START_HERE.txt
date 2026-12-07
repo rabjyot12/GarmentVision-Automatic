@@ -1,0 +1,71 @@
+GARMENTVISION AUTOMATIC MEASUREMENT — CLEAN GARMENTIQ BUILD
+===========================================================
+
+This build is a standalone GarmentIQ application. The old ResNet18 v3 estimator,
+its checkpoints, its prediction APIs and its legacy page have been removed from
+this project. Do not merge this folder with an older GarmentVision or Clothing
+Measurement project.
+
+PIPELINE
+--------
+1. Pretrained GarmentIQ HRNet detects garment landmarks.
+2. Pretrained BiRefNet segments the garment.
+3. GarmentIQ refines/derives landmarks.
+4. The app calculates measurements using GarmentIQ's garment schema and a
+   ruler-based pixel-to-centimetre scale.
+5. FastAPI saves the automatic result and metadata in SQLite by default (or
+   PostgreSQL when DATABASE_URL is configured).
+
+Supported initial categories: short-sleeve top and trousers.
+
+MANUAL INPUT THAT REMAINS
+-------------------------
+You select ONLY the two endpoints of the physical ruler/reference segment.
+You do NOT select garment measurement points. HRNet predicts garment landmarks.
+
+WINDOWS SETUP (PYTHON 3.11 RECOMMENDED)
+---------------------------------------
+1. Extract this ZIP into a new folder, e.g. D:\Projects\GarmentVision-Automatic
+2. Open PowerShell in that folder and run:
+
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   python -m pip install --upgrade pip
+   pip install -r requirements.txt
+   pip install -r requirements-garmentiq.txt
+
+3. Start the app:
+
+   uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+
+4. Open http://127.0.0.1:8000/
+5. Check http://127.0.0.1:8000/api/health
+
+The health response should identify the application as GarmentVision Automatic
+and the inference pipeline as GarmentIQ HRNet + BiRefNet. `garmentiq.loaded`
+will initially be false because pretrained weights load on the first measurement
+request. After a successful request it should be true.
+
+FIRST MODEL RUN
+---------------
+The first inference downloads pretrained HRNet and BiRefNet weights into
+models/garmentiq/ (or GARMENTIQ_MODEL_DIR if configured). This needs internet
+access and can take several minutes. The old ResNet18 checkpoints are not needed
+and are not included in this clean build.
+
+TEST STATUS AND LIMITATIONS
+---------------------------
+Python compilation, four unit tests, and FastAPI smoke tests for the homepage,
+health endpoint, history endpoint and OpenAPI passed in the build environment.
+The actual GarmentIQ model load and end-to-end inference through this packaged
+web app have NOT yet been tested on the user's Windows machine. Do that before
+publishing or deploying this build.
+
+Calibration uses one scalar pixel/cm scale from two manually selected ruler
+endpoints. It assumes the ruler and garment are coplanar and the camera is close
+to perpendicular; it is not full perspective correction. The app captures or
+uploads a still image; it does not continuously measure every video frame.
+
+The tested trousers schema currently returns waist, full length, front rise and
+hips. It does not currently provide inseam, knee width, thigh width or leg
+opening. Previous single-garment tests are not category-wide accuracy claims.

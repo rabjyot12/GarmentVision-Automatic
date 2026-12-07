@@ -1,0 +1,1 @@
+Manual smoke tests: check /api/health, analyze a top in /docs, save one record, refresh history, delete the test record. See root README.md.
