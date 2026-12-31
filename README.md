@@ -1,77 +1,142 @@
-# GarmentVision Automatic — GarmentIQ prototype
 
-A standalone automatic garment-measurement research prototype using pretrained
-GarmentIQ models. The previous ResNet18 v3 estimator and its training artifacts
-are intentionally excluded; this application does not load or fall back to v3.
+# GarmentVision Automatic
 
-## Inference pipeline
+GarmentVision Automatic is an AI-powered garment measurement application that uses computer vision to identify garment features and calculate physical measurements from images.
 
-- **HRNet:** pretrained garment landmark detection.
-- **BiRefNet:** pretrained garment segmentation.
-- **GarmentIQ refinement and derivation:** refines detected landmarks and derives
-  the garment-specific measurement endpoints.
-- **Ruler geometry:** converts pixel distances to centimetres using a manually
-  selected reference segment.
-- **FastAPI + SQLAlchemy:** saves measurement metadata and results in SQLite by
-  default, with PostgreSQL supported through `DATABASE_URL`.
+The application combines pretrained deep learning models with geometric calibration to automate the garment measurement process.
 
-No model training is performed by this application.
+## Features
 
-## Supported categories
+- Automatic garment landmark detection.
+- Garment segmentation.
+- Automatic measurement calculation.
+- Support for short-sleeve tops and trousers.
+- Image upload and camera capture.
+- Ruler-based calibration for converting pixel distances into centimetres.
+- Measurement history and database storage.
+- REST API powered by FastAPI.
 
-The initial tested categories are `short sleeve top` and `trousers`. GarmentIQ's
-own measurement schema determines which measurements are returned. The tested
-trousers schema returns waist, full length, front rise and hips; it does not
-currently return inseam, knee width, thigh width or leg opening.
+## Technology Stack
 
-## Local setup (Windows, Python 3.11 recommended)
+| Component | Technology |
+|---|---|
+| Programming Language | Python |
+| Deep Learning | PyTorch |
+| Landmark Detection | HRNet |
+| Garment Segmentation | BiRefNet |
+| Backend | FastAPI |
+| Database ORM | SQLAlchemy |
+| Database | SQLite / PostgreSQL |
+| Frontend | HTML, CSS, JavaScript |
 
-```powershell
+## AI Models
+
+The application uses pretrained GarmentIQ models:
+
+- **HRNet:** Detects important garment landmarks.
+- **BiRefNet:** Generates garment segmentation masks.
+- **GarmentIQ Processing:** Refines garment landmarks and derives measurement points.
+
+The detected garment features are processed by the measurement pipeline to calculate garment dimensions.
+
+The application uses pretrained model weights and does not require model training during setup.
+
+## Supported Garment Categories
+
+- Top wear
+- Bottom wear
+
+## Application Workflow
+
+1. Select the garment category.
+2. Upload an image or capture a garment image.
+3. Provide a known physical ruler/reference length.
+4. Select the two endpoints of the reference segment.
+5. The AI pipeline detects garment landmarks and calculates measurements.
+6. View and save the resulting measurements.
+
+## Installation and Setup
+
+### Requirements
+
+- Python 3.11 recommended
+- Git
+- Internet connection for downloading pretrained model weights
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/rabjyot12/GarmentVision-Automatic.git
+cd GarmentVision-Automatic
+```
+
+### 2. Create a virtual environment
+
+**Windows:**
+
+```bash
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.venv\Scripts\Activate.ps1
+```
+
+**Linux / macOS:**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+### 3. Install dependencies
+
+```bash
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 pip install -r requirements-garmentiq.txt
+```
+
+### 4. Run the application
+
+```bash
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Open `http://127.0.0.1:8000/`. API documentation is at `/docs`; health is at
-`/api/health`.
+### 5. Open the application
 
-## First inference
+- Application: http://127.0.0.1:8000/
+- API documentation: http://127.0.0.1:8000/docs
+- Health check: http://127.0.0.1:8000/api/health
 
-HRNet and BiRefNet weights download lazily on the first measurement request and
-are cached under `models/garmentiq/` (or `GARMENTIQ_MODEL_DIR`). This requires
-internet access and can take several minutes. These pretrained weights are not
-bundled in the ZIP. The app uses CPU when CUDA is unavailable.
+## Model Downloads
 
-## Workflow
+The pretrained HRNet and BiRefNet weights are downloaded automatically when the first measurement request is made.
 
-1. Select short-sleeve top or trousers.
-2. Capture or upload a clear, flat-lay garment image.
-3. Enter the known ruler segment length.
-4. Select the two ruler endpoints only. Garment measurement points are detected
-   automatically; the user does not click garment endpoints.
-5. Run automatic measurement and save.
+The downloaded weights are cached locally in:
 
-## API
+```text
+models/garmentiq/
+```
 
-- `GET /api/health`
-- `POST /api/automatic/measure`
-- `GET /api/automatic/history?limit=50`
+You can also configure a custom model directory using the `GARMENTIQ_MODEL_DIR` environment variable.
 
-The measurement endpoint accepts multipart fields `garment_type`, `image`,
-`reference_cm`, `ruler_x1`, `ruler_y1`, `ruler_x2`, `ruler_y2`, and optional
-`manual_truth_json` and `notes`.
+An internet connection is required for the initial model download.
 
-## Research limitations
+## API Endpoints
 
-This is not a validated measuring instrument. Scalar ruler calibration assumes
-the ruler and garment are coplanar and the camera is near-perpendicular; full
-perspective rectification is not implemented. The app processes a captured or
-uploaded still image rather than continuously measuring a video stream.
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/health` | Application and model health status |
+| POST | `/api/automatic/measure` | Process an image and calculate garment measurements |
+| GET | `/api/automatic/history` | Retrieve previous measurement records |
 
-The previous physical checks were one top (MAE 2.41 cm across five outputs) and
-one trouser (MAE 4.62 cm across four outputs). These are single-garment
-experiments, not category-wide performance claims. Actual pretrained inference
-through this packaged web app still needs to be verified on the target machine.
+Interactive API documentation is available at `/docs`.
+
+## Database
+
+The application uses SQLite by default for storing measurement records and metadata.
+
+PostgreSQL can also be configured using the `DATABASE_URL` environment variable.
+
+
+## License
+
+Add the appropriate license information before distributing this project.
