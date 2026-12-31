@@ -137,6 +137,3 @@ The application uses SQLite by default for storing measurement records and metad
 PostgreSQL can also be configured using the `DATABASE_URL` environment variable.
 
 
-## License
-
-Add the appropriate license information before distributing this project.
